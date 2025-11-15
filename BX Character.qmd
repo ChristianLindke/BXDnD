@@ -1,0 +1,425 @@
+---
+title: "D&D B/X Character Generator"
+author: "Christian Lindke"
+format: html
+editor: visual
+---
+
+```{r setup, include=FALSE, echo = FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+```
+
+```{css Page_Setup, echo = FALSE, include = FALSE}
+
+/* Setting CSS defaults for the document */
+
+p {
+  font-size: 14px;
+}
+
+blockquote {
+    padding: 10px 20px;
+    margin: 0 0 20px;
+    font-size: 14px;
+    border-left: 5px solid #FFFFFF;
+}
+```
+
+```{r DieRolls, echo= FALSE, warning=FALSE, include=FALSE}
+library(kableExtra)
+library(tidyverse)
+
+## Set Up Dice
+
+roll.x.d4 <- function(number.of.d4) {
+  four.sided.die <- seq(1,4)
+  d4.roll.total <- sample(four.sided.die, number.of.d4, replace = TRUE)
+  sum(d4.roll.total)
+}
+
+roll.x.d6 <- function(number.of.d6) {
+  six.sided.die <- seq(1,6)
+  d6.roll.total <- sample(six.sided.die, number.of.d6, replace = TRUE)
+  sum(d6.roll.total)
+}
+
+roll.x.d8 <- function(number.of.d8) {
+  eight.sided.die <- seq(1,8)
+  d8.roll.total <- sample(eight.sided.die, number.of.d8, replace = TRUE)
+  sum(d8.roll.total)
+}
+
+## Set Stats
+
+Strength <- roll.x.d6(3)
+Intelligence <- roll.x.d6(3)
+Wisdom <- roll.x.d6(3)
+Dexterity <- roll.x.d6(3)
+Constitution <- roll.x.d6(3)
+Charisma <- roll.x.d6(3)
+start.gold <- roll.x.d6(3) * 10
+
+## Determine Character Class
+
+types <- c("Cleric", "Dwarf", "Elf", "Fighter", "Halfling", "Magic User", "Thief")
+char.class <- sample(types, 1)
+
+## Determine Name
+
+clr.namelist <- read.csv("Cleric Names.csv", header = FALSE)
+clr.names <- clr.namelist[sample(1:nrow(clr.namelist), 1), ]
+dwr.namelist <- read.csv("Dwarf Names.csv", header = FALSE)
+dwr.names <- dwr.namelist[sample(1:nrow(dwr.namelist), 1), ]
+elf.surname.list <- read.csv("Elf Surname.csv", header = FALSE)
+elf.surname <- elf.surname.list[sample(1:nrow(elf.surname.list), 1), ]
+elf.middlename.list <- read.csv("Elf Name Middle.csv", header = FALSE)
+elf.middlename <- elf.middlename.list[sample(1:nrow(elf.middlename.list), 1), ]
+elf.suffix.list <- read.csv("Elf Name Suffix.csv", header = FALSE)
+elf.suffix <- elf.suffix.list[sample(1:nrow(elf.suffix.list), 1), ]
+elf.names <- paste0(elf.surname,elf.middlename,elf.suffix)
+ftr.names <- c("Dar", "Conan", "Fafhrd", "Tor", "Bors")
+hlf.names <- c("Bilbo", "Frodo", "Merry", "Pippin", "Sam")
+mu.names <- c("Gandalf", "Merlin", "Saruman", "Radagast", "Houdini")
+thf.names <- c("Moonglum", "Grey Mouser", "Robin", "Rake", "Filcher")
+
+char.name <- ifelse(char.class == 'Cleric', sample(clr.names),
+               ifelse(char.class == 'Dwarf', sample(dwr.names), 
+               ifelse(char.class == 'Elf', elf.names,
+               ifelse(char.class == 'Fighter', sample(ftr.names), 
+               ifelse(char.class == 'Halfling', sample(hlf.names),
+               ifelse(char.class == 'Magic User', sample(mu.names),
+               ifelse(char.class == 'Thief', sample(thf.names), 'Noman')))))))
+
+## Determine Alignment
+
+align.types <- c("Lawful", "Neutral", "Chaotic")
+char.align <- sample(align.types, 1)
+
+## Class Special Abilities
+
+clr.cats <- c("Skeletons", "Zombies", "Ghouls", "Wights", "Wraiths")
+clr.nums <- c("7", "9", "11", "No Effect", "No Effect")
+clr.abils <- rbind(clr.cats, clr.nums)
+
+clr.spell.cats <- c("First Level", "Second Level")
+clr.spell.nums <- c("0", "0")
+clr.spell.abils <- rbind(clr.spell.cats, clr.spell.nums)
+
+elf.cats <- c("First Level", "Second Level")
+elf.nums <- c("1", "0")
+elf.abils <- rbind(elf.cats, elf.nums)
+
+mu.cats <- c("First Level", "Second Level")
+mu.nums <- c("1", "0")
+mu.abils <- rbind(mu.cats, mu.nums)
+
+thf.cats <- c("Open Locks", "Find or Remove Traps", "Pick Pockets", "Move Silently", "Climb Sheer Surfaces", "Hide in Shadows", "Hear Noise")
+thf.nums <- c("15%", "10%", "20%", "20%", "87%", "10%", "1-2")
+thf.abils <- rbind(thf.cats, thf.nums)
+
+abil.name <- ifelse(char.class == 'Cleric', knitr::kable(clr.abils, row.names = FALSE, caption = "Turn Undead", align = "cccccc") %>% kable_styling(),
+               ifelse(char.class == 'Dwarf', 'None', 
+               ifelse(char.class == 'Elf', knitr::kable(elf.abils, row.names = FALSE, caption = "Spells", align = "cc") %>% kable_styling(),
+               ifelse(char.class == 'Fighter', 'None', 
+               ifelse(char.class == 'Halfling', 'None',
+               ifelse(char.class == 'Magic User', knitr::kable(mu.abils, row.names = FALSE, caption = "Spells", align = "cc") %>% kable_styling(),
+               ifelse(char.class == 'Thief', kable(thf.abils, row.names = FALSE, caption = "Thief Skills", align = "cccccccc") %>% kable_styling(), 'None')))))))
+
+spell.name <- ifelse(char.class == 'Cleric', "None",
+               ifelse(char.class == 'Elf', sample(c("Charm Person", "Detect Magic", "Floating Disc", "Hold Portal", "Light", "Magic Missile", "Protection from Evil", "Read Languages", "Read Magic", "Shield", "Sleep", "Ventriloquism")),
+               ifelse(char.class == 'Magic User', sample(c("Charm Person", "Detect Magic", "Floating Disc", "Hold Portal", "Light", "Magic Missile", "Protection from Evil", "Read Languages", "Read Magic", "Shield", "Sleep", "Ventriloquism")), 'None')))
+
+hit.points <- ifelse(char.class == 'Cleric', roll.x.d6(1),
+               ifelse(char.class == 'Dwarf', roll.x.d8(1), 
+               ifelse(char.class == 'Elf', roll.x.d6(1),
+               ifelse(char.class == 'Fighter', roll.x.d8(1), 
+               ifelse(char.class == 'Halfling', roll.x.d6(1),
+               ifelse(char.class == 'Magic User', roll.x.d4(1),
+               ifelse(char.class == 'Thief', roll.x.d4(1), 9)))))))
+
+cleric.spells <- ifelse(char.class == 'Cleric', knitr::kable(clr.spell.abils, row.names = FALSE, caption = "Cleric Spells", align = "cc") %>% kable_styling(), "")
+
+
+## Racial Special Abilities
+
+abil.race <- ifelse(char.class == 'Dwarf', "Dwarves are very hardy creatures and have
+better saving throws than most other character classes. Dwarves
+often live underground, and have infravision (heat-sensing sight)
+which allows them to see 60 feet in the dark. They are expert
+miners and are able to find slanting passages, traps, shifting walls,
+and new construction one-third of the time (a roll of 1 or 2 on Id6)
+when looking for them. All dwarves speak Common, Dwarvish,
+and the alignment tongue of the character, plus the languages of
+gnomes, kobolds, and goblins.", ifelse(char.class == 'Elf', "Elves have infravision (heat-sensing sight)
+and can see 60 feet in the dark. When looking for secret or hidden
+doors, elves are able to find them one-third of the time (a roll of 1
+or 2 on 1d6). Elves cannot be paralyzed by the attacks of ghouls.
+All elves speak Common, Elvish, and the alignment tongue of the
+character, plus the languages of ores, hobgoblins, and gnolls.", ifelse(char.class == 'Halfling', "Halflings have better saving throws than
+most other character classes. They are very accurate with all
+missile weapons and gain a bonus of + 1 , in addition to Dexterity
+adjustments, on their to hit rolls when using them. Due to their small size and skills at dodging, halflings have a bonus of -2 on their Armor Class when being attacked by
+creatures larger than man-sized. When rolling for individual initiative
+(an Optional rule) halflings add +1, in addition to any Dexterity
+adjustments. Outdoors, halflings are difficult to spot, having
+the ability to seemingly vanish into woods or underbrush. Halflings
+have only a 10% chance of being detected in this type of cover,
+and even in dungeons there is a one-third chance (a roll of 1 or 2
+on Id6) that a halfling will not be seen in normal light if the character
+finds some cover (such as shadows), and remains absolutely
+quiet and still.", ifelse(char.class == 'Cleric', "Clerics are very helpful when undead
+monsters (such as skeletons, zombies, and ghouls) are encountered.
+When a cleric encounters an undead monster, the
+cleric may attempt to <em>Turn</em> (scare) the monster instead of fighting
+it. If a cleric Turns an undead monster, the monster will not touch
+the cleric and will flee from the area if it can.
+When a cleric attempts to Turn one or more of the undead, consult
+the Clerics vs. Undead table (page B8). Cross-index the
+cleric's level with the type of undead encountered. The result will
+be no effect, a number, or a T.
+No effect means that the cleric cannot Turn that type of undead
+monster (the cleric has not yet gained enough experience
+to do so).
+A number means that the cleric has a chance at Turning
+some or all of the undead monsters. If the player rolls the
+given number (or greater) on 2d6, then some of the undead
+monsters are Turned. If the cleric rolls less than the given
+number, the attempt to Turn the undead monster fails (as in
+no effect).
+A T means that the cleric automatically Turns some or all of
+the undead monsters.
+If a cleric is successful at Turning some undead monsters, the
+player must roll 2d6 to find how many hit dice of undead monsters
+are Turned. A successful attempt at Turning undead will always
+affect at least one undead monster, no matter how few hit
+dice are affected.",ifelse(char.class == 'Fighter', "Though they have no special abilities like
+special sight or bonuses, fighters are very powerful characters.
+Their greater endurance (more hit points), strong armor, many
+weapons, and great strength make them a necessary part of every
+party of adventurers.",ifelse(char.class == 'Magic User', "Magic-users use many powerful spells. As
+they gain levels of experience, they also gain the ability to cast
+more and more spells. Magic-user spells are discussed in Part 3:
+SPELLS (pages B15-18). Though they are weak at first, magicusers
+can eventually become very powerful.",ifelse(char.class == 'Thief', "When striking unnoticed from behind, a thief gains a bonus of +4 on <em>to hit</em> rolls and inflicts twice the
+normal amount of damage. A thief's training includes learning how
+to pick pockets, climb steep surfaces, move silently, hide in
+shadows, open locks (with a set of lockpicks or burglar's tools), remove
+small traps (such as poisoned needles), and how to hear
+noises better than other humans. As a thief progresses in level, he
+or she becomes more proficient in these <em>thiefly</em> skills. A table for
+determining a thief's success in each category (depending on his or
+her level of experience) is given on page B8.")))))))
+
+
+### Strength Bonuses 
+
+to.hit.bonus <- ifelse(Strength == 6, -3,
+               ifelse(Strength >= 4 & Strength <= 5, -2, 
+               ifelse(Strength >= 6 & Strength <= 8, -1,
+               ifelse(Strength >= 9 & Strength <= 12, 0, 
+               ifelse(Strength >= 13 & Strength <= 15, 1,
+               ifelse(Strength >= 16 & Strength <= 17, 2,
+               ifelse(Strength == 18, 3, 9)))))))
+to.hit.bonus
+
+to.hit.bonus.text <- ifelse(Strength == 3, "-3 to hit, damage, and opening doors",
+               ifelse(Strength >= 4 & Strength <= 5, "-2 to hit, damage, and opening doors", 
+               ifelse(Strength >= 6 & Strength <= 8, "-1 to hit, damage, and opening doors",
+               ifelse(Strength >= 9 & Strength <= 12, "No adjustments due to Strength",
+               ifelse(Strength >= 13 & Strength <= 15, "+1 to hit, damage, and opening doors",        ifelse(Strength >= 16 & Strength <= 17, "+2 to hit, damage, and opening doors",
+               ifelse(Strength == 18, "+3 to hit, damage, and opening doors", "")))))))
+to.hit.bonus.text
+
+# Intelligence Bonuses
+
+language.bonus <- ifelse(Intelligence == 6, 0,
+               ifelse(Intelligence >= 4 & Intelligence <= 5, 0, 
+               ifelse(Intelligence >= 6 & Intelligence <= 8, 0,
+               ifelse(Intelligence >= 9 & Intelligence <= 12, 0, 
+               ifelse(Intelligence >= 13 & Intelligence <= 15, 1,
+               ifelse(Intelligence >= 16 & Intelligence <= 17, 2,
+               ifelse(Intelligence == 18, 3, 0)))))))
+language.bonus
+
+intelligence.bonus.text <- ifelse(Intelligence == 3, "Has trouble with speaking, cannot read or write",
+               ifelse(Intelligence >= 4 & Intelligence <= 5, "Cannot read or write Common", 
+               ifelse(Intelligence >= 6 & Intelligence <= 8, "Can write simple Common words",
+               ifelse(Intelligence >= 9 & Intelligence <= 12, "Reads and writes native languages (usually 2)",
+               ifelse(Intelligence >= 13 & Intelligence <= 15, "Reads and writes native languages, +1 added languages",        ifelse(Intelligence >= 16 & Intelligence <= 17, "Reads and writes native languages, +2 added languages",
+               ifelse(Intelligence == 18, "Reads and writes native languages, +3 added languages", "")))))))
+intelligence.bonus.text
+
+# Wisdom Bonuses
+
+magic.save.bonus <- ifelse(Wisdom == 6, -3,
+               ifelse(Wisdom >= 4 & Wisdom <= 5, -2, 
+               ifelse(Wisdom >= 6 & Wisdom <= 8, -1,
+               ifelse(Wisdom >= 9 & Wisdom <= 12, 0, 
+               ifelse(Wisdom >= 13 & Wisdom <= 15, 1,
+               ifelse(Wisdom >= 16 & Wisdom <= 17, 2,
+               ifelse(Wisdom == 18, 3, 9)))))))
+magic.save.bonus
+
+magic.save.bonus.text <- ifelse(Wisdom == 3, "-3 on magic-based saving throws",
+               ifelse(Wisdom >= 4 & Wisdom <= 5, "-2 on magic-based saving throws", 
+               ifelse(Wisdom >= 6 & Wisdom <= 8, "-1 on magic-based saving throws",
+               ifelse(Wisdom >= 9 & Wisdom <= 12, "No adjustments due to Wisdom",
+               ifelse(Wisdom >= 13 & Wisdom <= 15, "+1 on magic-based saving throws",        ifelse(Wisdom >= 16 & Wisdom <= 17, "+2 on magic-based saving throws",
+               ifelse(Wisdom == 18, "+3 on magic-based saving throws", "")))))))
+magic.save.bonus.text
+
+# Dexterity Bonuses
+
+dexterity.bonus <- ifelse(Dexterity == 6, -3,
+               ifelse(Dexterity >= 4 & Dexterity <= 5, -2, 
+               ifelse(Dexterity >= 6 & Dexterity <= 8, -1,
+               ifelse(Dexterity >= 9 & Dexterity <= 12, 0, 
+               ifelse(Dexterity >= 13 & Dexterity <= 15, 1,
+               ifelse(Dexterity >= 16 & Dexterity <= 17, 2,
+               ifelse(Dexterity == 18, 3, 9)))))))
+dexterity.bonus
+
+dexterity.bonus.text <- ifelse(Dexterity == 3, "-3 to hit ranged, +3 AC penalty, -2 Initiative",
+               ifelse(Dexterity >= 4 & Dexterity <= 5, "-2 to hit ranged, +2 AC penalty, -1 Initiative", 
+               ifelse(Dexterity >= 6 & Dexterity <= 8, "-1 to hit ranged, +1 AC penalty, -1 Initiative",
+               ifelse(Dexterity >= 9 & Dexterity <= 12, "No adjustments due to Dexterity",
+               ifelse(Dexterity >= 13 & Dexterity <= 15, "+1 to hit ranged, -1 AC bonus, +1 Initiative",        ifelse(Dexterity >= 16 & Dexterity <= 17, "+2 to hit ranged, -2 AC bonus, +1 Initiative",
+               ifelse(Dexterity == 18, "+3 to hit ranged, -3 AC bonus, +2 Initiative", "")))))))
+dexterity.bonus.text
+
+# Constitution Bonuses
+
+hit.point.bonus <- ifelse(Constitution == 3, -3,
+               ifelse(Constitution >= 4 & Constitution <= 5, -2, 
+               ifelse(Constitution >= 6 & Constitution <= 8, -1,
+               ifelse(Constitution >= 9 & Constitution <= 12, 0, 
+               ifelse(Constitution >= 13 & Constitution <= 15, 1,
+               ifelse(Constitution >= 16 & Constitution <= 17, 2,
+               ifelse(Constitution == 18, 3, 9)))))))
+hit.point.bonus
+
+hit.point.bonus.text <- ifelse(Constitution == 3, "-3 points per hit die",
+               ifelse(Constitution >= 4 & Constitution <= 5, "-2 points per hit die", 
+               ifelse(Constitution >= 6 & Constitution <= 8, "-1 points per hit die",
+               ifelse(Constitution >= 9 & Constitution <= 12, "No adjustments due to Constitution",
+               ifelse(Constitution >= 13 & Constitution <= 15, "+1 point per hit die",        ifelse(Constitution >= 16 & Constitution <= 17, "+2 points per hit die",
+               ifelse(Constitution == 18, "+3 points per hit die", "")))))))
+hit.point.bonus.text
+
+hit.points <- hit.points + hit.point.bonus
+hit.points
+
+hit.points.final <- ifelse(hit.points <= 0, 1, hit.points)
+hit.points.final
+
+## Charisma Information
+
+charisma.adjustment.text <- ifelse(Charisma == 3, "-2",
+               ifelse(Charisma >= 4 & Charisma <= 5, "-1", 
+               ifelse(Charisma >= 6 & Charisma <= 8, "-1",
+               ifelse(Charisma >= 9 & Charisma <= 12, "None",
+               ifelse(Charisma >= 13 & Charisma <= 15, "+1",        
+               ifelse(Charisma >= 16 & Charisma <= 17, "+1",
+               ifelse(Charisma == 18, "+2", "")))))))
+charisma.adjustment.text
+
+max.retainers.text <- ifelse(Charisma == 3, "1",
+               ifelse(Charisma >= 4 & Charisma <= 5, "2", 
+               ifelse(Charisma >= 6 & Charisma <= 8, "3",
+               ifelse(Charisma >= 9 & Charisma <= 12, "4",
+               ifelse(Charisma >= 13 & Charisma <= 15, "5",        
+               ifelse(Charisma >= 16 & Charisma <= 17, "6",
+               ifelse(Charisma == 18, "7", "")))))))
+max.retainers.text
+
+retainer.morale.text <- ifelse(Charisma == 3, "4",
+               ifelse(Charisma >= 4 & Charisma <= 5, "5", 
+               ifelse(Charisma >= 6 & Charisma <= 8, "6",
+               ifelse(Charisma >= 9 & Charisma <= 12, "7",
+               ifelse(Charisma >= 13 & Charisma <= 15, "8",        
+               ifelse(Charisma >= 16 & Charisma <= 17, "9",
+               ifelse(Charisma == 18, "10", "")))))))
+retainer.morale.text
+
+chr.cats <- c("Adjustment to Reactions", "Maximum Retainers", "Retainer Morale")
+chr.nums <- c(charisma.adjustment.text, max.retainers.text, retainer.morale.text)
+chr.table <- rbind(chr.cats, chr.nums)
+
+charisma.table <- knitr::kable(chr.table, row.names = FALSE, caption = "Charisma Adjustments", align = "ccc") %>% kable_styling()
+
+elf.languages <- ifelse(char.class == 'Elf', "Elvish, Orcish, Hobgoblin, Gnoll,", "")
+
+dwarf.languages <- ifelse(char.class == 'Dwarf', "Dwarvish, Gnomish, Kobold, Goblin,", "")
+
+halfling.languages <- ifelse(char.class == 'Halfling', "Halfling,", "")
+
+common.language <- " Common"
+
+elf.bonus.langlist <- read.csv("Elf Langs.csv", header = FALSE)
+elf.bonus.languages <- elf.bonus.langlist[sample(1:nrow(elf.bonus.langlist), language.bonus, replace = FALSE), ]
+
+elf.bonus.languages <- paste0(elf.bonus.languages, collapse="")
+
+
+dwarf.bonus.langlist <- read.csv("Dwarf Langs.csv", header = FALSE)
+dwarf.bonus.languages <- dwarf.bonus.langlist[sample(1:nrow(dwarf.bonus.langlist), language.bonus, replace = FALSE), ]
+
+dwarf.bonus.languages <- paste0(dwarf.bonus.languages, collapse="")
+
+
+halfling.bonus.langlist <- read.csv("Halfling Langs.csv", header = FALSE)
+halfling.bonus.languages <- halfling.bonus.langlist[sample(1:nrow(halfling.bonus.langlist), language.bonus, replace = FALSE), ]
+
+halfling.bonus.languages <- paste0(halfling.bonus.languages, collapse="")
+
+
+
+human.language.list <- read.csv("Monster Langs.csv", header = FALSE)
+human.bonus.languages <-human.language.list[sample(1:nrow(human.language.list), language.bonus, replace = FALSE), ]
+
+human.bonus.languages <- paste0(human.bonus.languages, collapse="")
+
+
+bonus.languages <- c(ifelse(char.class == 'Elf', elf.bonus.languages, ifelse(char.class == 'Dwarf', dwarf.bonus.languages, ifelse(char.class == 'Halfling', halfling.bonus.languages, human.bonus.languages))))
+
+bonus.languages <- ifelse(!is.na(bonus.languages), bonus.languages, "")
+
+
+```
+
+Name: `r char.name`\
+Character Class: `r char.class`\
+Alignment: `r char.align`
+
+::::: grid
+::: g-col-2
+STR: `r Strength`\
+INT: `r Intelligence`\
+WIS: `r Wisdom`\
+DEX: `r Dexterity`\
+CON: `r Constitution`\
+CHR: `r Charisma`\
+
+Hit Points: `r hit.points.final`
+:::
+
+::: g-col-10
+To Hit Bonus: `r to.hit.bonus.text`\
+Use of Languages: `r intelligence.bonus.text`\
+Magic Save Bonus: `r magic.save.bonus.text`\
+Dexterity Bonuses: `r dexterity.bonus.text`\
+Hit Point Bonus: `r hit.point.bonus.text`\
+Reaction Bonus: `r charisma.adjustment.text`, Max. Retainers: `r max.retainers.text`, Retainer Morale: `r retainer.morale.text`\
+
+Gold Pieces: `r start.gold`
+:::
+:::::
+
+Starting Languages: `r elf.languages` `r dwarf.languages` `r halfling.languages` `r bonus.languages` `r common.language`\
+
+<u>Class Special Abilities</u>\
+`r abil.name` `r cleric.spells` `r ifelse(char.class == 'Elf', "Spells Known: ",             ifelse(char.class == 'Magic User', "Spells Known: ",""))` `r ifelse(char.class == 'Elf', spell.name, ifelse(char.class == 'Magic User', spell.name,""))`
+
+<u>Racial Abilities</u>
+
+`r abil.race`
